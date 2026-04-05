@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Financial Risk Analysis System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f5f0;
+    --panel: #ffffff;
+    --border: #d0cfc8;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --accent: #1a56db;
+    --high: #c0392b;
+    --med: #d68910;
+    --low: #1e8449;
+    --nodata: #7f8c8d;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    background: #1a1a1a;
+    color: #e0e0e0;
+    padding: 24px 0;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar-logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid #333;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: #fff;
+    line-height: 1.4;
+  }
+
+  .sidebar-logo span { color: #5b9bd5; }
+
+  .nav { margin-top: 16px; }
+
+  .nav-item {
+    padding: 10px 20px;
+    font-size: 13.5px;
+    cursor: pointer;
+    color: #aaa;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .nav-item:hover { color: #fff; background: #2a2a2a; }
+  .nav-item.active { color: #fff; border-left-color: #5b9bd5; background: #252525; }
+
+  /* ── MAIN ── */
+  .main { flex: 1; padding: 32px 36px; overflow-x: hidden; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 28px;
+    font-family: var(--mono);
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card h2 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  /* ── FORM GRID ── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-family: var(--mono);
+  }
+
+  input, select {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 13.5px;
+    font-family: var(--sans);
+    background: #fafaf8;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); background: #fff; }
+
+  .btn {
+    margin-top: 18px;
+    padding: 9px 22px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-size: 13.5px;
+    font-family: var(--sans);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn:hover { background: #1648c0; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+
+  .btn-ghost:hover { background: #eef3ff; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    padding: 11px 18px;
+    background: #1a1a1a;
+    color: #fff;
+    border-radius: 5px;
+    font-size: 13px;
+    font-family: var(--mono);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.25s;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── RISK TABLE ── */
+  .risk-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+
+  .risk-table th {
+    text-align: left;
+    padding: 9px 14px;
+    background: #f0efea;
+    border-bottom: 2px solid var(--border);
+    font-size: 11.5px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  .risk-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #eee;
+  }
+
+  .risk-table tr:last-child td { border-bottom: none; }
+  .risk-table tr:hover td { background: #fafaf8; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-family: var(--mono);
+    letter-spacing: 0.04em;
+  }
+
+  .badge.high   { background: #fde8e6; color: var(--high); }
+  .badge.medium { background: #fef5e4; color: var(--med); }
+  .badge.low    { background: #eafaf1; color: var(--low); }
+  .badge.nodata { background: #f0f0f0; color: var(--nodata); }
+
+  /* ── SUMMARY STATS ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 20px;
+  }
+
+  .stat-card .stat-label {
+    font-size: 11px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .stat-card .stat-value {
+    font-size: 26px;
+    font-weight: 600;
+    font-family: var(--mono);
+  }
+
+  .stat-card.s-high .stat-value { color: var(--high); }
+  .stat-card.s-med .stat-value  { color: var(--med); }
+  .stat-card.s-low .stat-value  { color: var(--low); }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-family: var(--mono);
+  }
+
+  /* ── RATIO BAR ── */
+  .ratio-bar-wrap { display: flex; align-items: center; gap: 10px; }
+
+  .ratio-bar {
+    height: 7px;
+    border-radius: 3px;
+    background: #e8e8e2;
+    width: 100px;
+    overflow: hidden;
+  }
+
+  .ratio-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  .ratio-val { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">FRAS<br/><span>Risk Analysis</span><br/>v1.0</div>
+    <div class="nav">
+      <div class="nav-item active" onclick="switchPage('dashboard')">📊 Dashboard</div>
+      <div class="nav-item" onclick="switchPage('customer')">👤 Add Customer</div>
+      <div class="nav-item" onclick="switchPage('policy')">📄 Add Policy</div>
+      <div class="nav-item" onclick="switchPage('claim')">🧾 Add Claim</div>
+      <div class="nav-item" onclick="switchPage('payment')">💳 Add Payment</div>
+      <div class="nav-item" onclick="switchPage('risk')">⚠️ Risk Analysis</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <h1>Dashboard</h1>
+      <div class="subtitle">financial_risk_analysis_system · overview</div>
+
+      <div class="stats-row" id="summary-stats">
+        <div class="stat-card">
+          <div class="stat-label">Total Policies</div>
+          <div class="stat-value" id="stat-policies">0</div>
+        </div>
+        <div class="stat-card s-high">
+          <div class="stat-label">High Risk</div>
+          <div class="stat-value" id="stat-high">0</div>
+        </div>
+        <div class="stat-card s-med">
+          <div class="stat-label">Medium Risk</div>
+          <div class="stat-value" id="stat-med">0</div>
+        </div>
+        <div class="stat-card s-low">
+          <div class="stat-label">Low Risk</div>
+          <div class="stat-value" id="stat-low">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Recent Risk Summary</h2>
+        <div id="dashboard-table-wrap">
+          <div class="empty">No data yet. Add customers, policies, payments, and run Risk Analysis.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD CUSTOMER -->
+    <div class="page" id="page-customer">
+      <h1>Add Customer</h1>
+      <div class="subtitle">INSERT INTO Customer VALUES (...)</div>
+      <div class="card">
+        <h2>Customer Details</h2>
+        <div class="form-grid">
+          <div class="field"><label>Customer ID</label><input id="c-id" type="text" placeholder="C001"/></div>
+          <div class="field"><label>Full Name</label><input id="c-name" type="text" placeholder="Ananya Rajan"/></div>
+          <div class="field"><label>Age</label><input id="c-age" type="number" placeholder="30"/></div>
+          <div class="field"><label>City</label><input id="c-city" type="text" placeholder="Chennai"/></div>
+          <div class="field"><label>Annual Income (₹)</label><input id="c-income" type="number" placeholder="500000"/></div>
+        </div>
+        <button class="btn" onclick="submitCustomer()">Add Customer</button>
+      </div>
+
+      <div class="card">
+        <h2>Existing Customers</h2>
+        <div id="customer-list-wrap">
+          <div class="empty">No customers added yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD POLICY -->
+    <div class="page" id="page-policy">
+      <h1>Add Policy</h1>
+      <div class="subtitle">INSERT INTO Policy VALUES (...)</div>
+      <div class="card">
+        <h2>Policy Details</h2>
+        <div class="form-grid">
+          <div class="field"><label>Policy ID</label><input id="p-id" type="text" placeholder="P001"/></div>
+          <div class="field">
+            <label>Policy Type</label>
+            <select id="p-type">
+              <option value="">-- Select --</option>
+              <option>Life</option>
+              <option>Health</option>
+              <option>Vehicle</option>
+              <option>Property</option>
+            </select>
+          </div>
+          <div class="field"><label>Premium (₹)</label><input id="p-premium" type="number" placeholder="12000"/></div>
+          <div class="field"><label>Start Date</label><input id="p-start" type="date"/></div>
+          <div class="field"><label>End Date</label><input id="p-end" type="date"/></div>
+          <div class="field"><label>Customer ID</label><input id="p-custid" type="text" placeholder="C001"/></div>
+        </div>
+        <button class="btn" onclick="submitPolicy()">Add Policy</button>
+      </div>
+
+      <div class="card">
+        <h2>Existing Policies</h2>
+        <div id="policy-list-wrap">
+          <div class="empty">No policies added yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD CLAIM -->
+    <div class="page" id="page-claim">
+      <h1>Add Claim</h1>
+      <div class="subtitle">INSERT INTO Claim VALUES (...)</div>
+      <div class="card">
+        <h2>Claim Details</h2>
+        <div class="form-grid">
+          <div class="field"><label>Claim ID</label><input id="cl-id" type="text" placeholder="CL001"/></div>
+          <div class="field"><label>Claim Date</label><input id="cl-date" type="date"/></div>
+          <div class="field"><label>Claim Amount (₹)</label><input id="cl-amt" type="number" placeholder="8000"/></div>
+          <div class="field">
+            <label>Status</label>
+            <select id="cl-status">
+              <option value="">-- Select --</option>
+              <option>Pending</option>
+              <option>Approved</option>
+              <option>Rejected</option>
+            </select>
+          </div>
+          <div class="field"><label>Policy ID</label><input id="cl-policyid" type="text" placeholder="P001"/></div>
+        </div>
+        <button class="btn" onclick="submitClaim()">Add Claim</button>
+      </div>
+
+      <div class="card">
+        <h2>Existing Claims</h2>
+        <div id="claim-list-wrap">
+          <div class="empty">No claims added yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD PAYMENT -->
+    <div class="page" id="page-payment">
+      <h1>Add Payment</h1>
+      <div class="subtitle">INSERT INTO Payment VALUES (...)</div>
+      <div class="card">
+        <h2>Payment Details</h2>
+        <div class="form-grid">
+          <div class="field"><label>Payment ID</label><input id="py-id" type="text" placeholder="PAY001"/></div>
+          <div class="field"><label>Payment Date</label><input id="py-date" type="date"/></div>
+          <div class="field"><label>Amount Paid (₹)</label><input id="py-amt" type="number" placeholder="6000"/></div>
+          <div class="field"><label>Policy ID</label><input id="py-policyid" type="text" placeholder="P001"/></div>
+        </div>
+        <button class="btn" onclick="submitPayment()">Add Payment</button>
+      </div>
+
+      <div class="card">
+        <h2>Existing Payments</h2>
+        <div id="payment-list-wrap">
+          <div class="empty">No payments added yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RISK ANALYSIS -->
+    <div class="page" id="page-risk">
+      <h1>Risk Analysis</h1>
+      <div class="subtitle">claim_amount / premium_paid → risk classification</div>
+
+      <div style="margin-bottom:20px;">
+        <button class="btn" onclick="runRiskAnalysis()">▶ Run Analysis</button>
+        <button class="btn btn-ghost" style="margin-left:10px;" onclick="clearRisk()">Clear</button>
+      </div>
+
+      <div class="card">
+        <h2>Results</h2>
+        <div id="risk-result-wrap">
+          <div class="empty">Click "Run Analysis" to compute risk from current data.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>How risk is calculated</h2>
+        <div style="font-size:13.5px; line-height:1.8; font-family: var(--mono); color: var(--muted);">
+          ratio = total_claims / total_premiums_paid<br/><br/>
+          ratio &gt; 1.0 → <span style="color:var(--high); font-weight:600;">HIGH RISK</span> &nbsp; (claims exceed payments)<br/>
+          ratio = 1.0 → <span style="color:var(--med); font-weight:600;">MEDIUM RISK</span> &nbsp; (break-even)<br/>
+          ratio &lt; 1.0 → <span style="color:var(--low); font-weight:600;">LOW RISK</span> &nbsp; (healthy margin)<br/>
+          no payments → <span style="color:var(--nodata); font-weight:600;">NO DATA</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<div id="toast"></div>
+
+<script>
+// ── IN-MEMORY STORE (mirrors backend tables) ──
+const db = {
+  customers: [],
+  policies:  [],
+  claims:    [],
+  payments:  []
+};
+
+// ── PAGE NAVIGATION ──
+function switchPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+}
+
+// ── TOAST NOTIFICATION ──
+function toast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = isError ? '#c0392b' : '#1a1a1a';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── VALIDATORS ──
+function required(val, label) {
+  if (!val || val.toString().trim() === '') { toast(`${label} is required`, true); return false; }
+  return true;
+}
+
+// ── SUBMIT HANDLERS ──
+function submitCustomer() {
+  const id     = document.getElementById('c-id').value.trim();
+  const name   = document.getElementById('c-name').value.trim();
+  const age    = document.getElementById('c-age').value.trim();
+  const city   = document.getElementById('c-city').value.trim();
+  const income = document.getElementById('c-income').value.trim();
+
+  if (!required(id,'Customer ID') || !required(name,'Name') ||
+      !required(age,'Age') || !required(city,'City') || !required(income,'Income')) return;
+
+  if (db.customers.find(c => c.id === id)) { toast('Customer ID already exists', true); return; }
+
+  db.customers.push({ id, name, age: +age, city, income: +income });
+  toast(`✓ Customer ${id} added`);
+  renderCustomerList();
+  ['c-id','c-name','c-age','c-city','c-income'].forEach(i => document.getElementById(i).value = '');
+}
+
+function submitPolicy() {
+  const id       = document.getElementById('p-id').value.trim();
+  const type     = document.getElementById('p-type').value;
+  const premium  = document.getElementById('p-premium').value.trim();
+  const start    = document.getElementById('p-start').value;
+  const end      = document.getElementById('p-end').value;
+  const custid   = document.getElementById('p-custid').value.trim();
+
+  if (!required(id,'Policy ID') || !required(type,'Type') || !required(premium,'Premium') ||
+      !required(start,'Start Date') || !required(end,'End Date') || !required(custid,'Customer ID')) return;
+
+  if (!db.customers.find(c => c.id === custid)) { toast('Customer ID not found. Add customer first.', true); return; }
+  if (db.policies.find(p => p.id === id)) { toast('Policy ID already exists', true); return; }
+
+  db.policies.push({ id, type, premium: +premium, start, end, custid });
+  toast(`✓ Policy ${id} added`);
+  renderPolicyList();
+  ['p-id','p-premium','p-start','p-end','p-custid'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('p-type').value = '';
+}
+
+function submitClaim() {
+  const id       = document.getElementById('cl-id').value.trim();
+  const date     = document.getElementById('cl-date').value;
+  const amount   = document.getElementById('cl-amt').value.trim();
+  const status   = document.getElementById('cl-status').value;
+  const policyid = document.getElementById('cl-policyid').value.trim();
+
+  if (!required(id,'Claim ID') || !required(date,'Date') || !required(amount,'Amount') ||
+      !required(status,'Status') || !required(policyid,'Policy ID')) return;
+
+  if (!db.policies.find(p => p.id === policyid)) { toast('Policy ID not found. Add policy first.', true); return; }
+
+  db.claims.push({ id, date, amount: +amount, status, policyid });
+  toast(`✓ Claim ${id} added`);
+  renderClaimList();
+  ['cl-id','cl-date','cl-amt','cl-policyid'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('cl-status').value = '';
+}
+
+function submitPayment() {
+  const id       = document.getElementById('py-id').value.trim();
+  const date     = document.getElementById('py-date').value;
+  const amount   = document.getElementById('py-amt').value.trim();
+  const policyid = document.getElementById('py-policyid').value.trim();
+
+  if (!required(id,'Payment ID') || !required(date,'Date') ||
+      !required(amount,'Amount') || !required(policyid,'Policy ID')) return;
+
+  if (!db.policies.find(p => p.id === policyid)) { toast('Policy ID not found. Add policy first.', true); return; }
+
+  db.payments.push({ id, date, amount: +amount, policyid });
+  toast(`✓ Payment ${id} added`);
+  renderPaymentList();
+  ['py-id','py-date','py-amt','py-policyid'].forEach(i => document.getElementById(i).value = '');
+}
+
+// ── RISK ANALYSIS LOGIC (mirrors backend get_risk_analysis) ──
+function getRiskAnalysis() {
+  // Only policies that have at least one payment (mirrors INNER JOIN Payment)
+  const policiesWithPayments = db.policies.filter(p =>
+    db.payments.some(py => py.policyid === p.id)
+  );
+
+  return policiesWithPayments.map(p => {
+    const totalClaim   = db.claims
+      .filter(c => c.policyid === p.id)
+      .reduce((sum, c) => sum + c.amount, 0);
+
+    const totalPremium = db.payments
+      .filter(py => py.policyid === p.id)
+      .reduce((sum, py) => sum + py.amount, 0);
+
+    let risk, ratio;
+    if (totalPremium === 0) {
+      risk = 'No Data'; ratio = null;
+    } else {
+      ratio = totalClaim / totalPremium;
+      if (ratio > 1)       risk = 'High Risk';
+      else if (ratio === 1) risk = 'Medium Risk';
+      else                  risk = 'Low Risk';
+    }
+
+    return { policyId: p.id, policyType: p.type, totalClaim, totalPremium, risk, ratio };
+  });
+}
+
+function badgeClass(risk) {
+  if (risk === 'High Risk')   return 'high';
+  if (risk === 'Medium Risk') return 'medium';
+  if (risk === 'Low Risk')    return 'low';
+  return 'nodata';
+}
+
+function rupee(n) {
+  return '₹' + n.toLocaleString('en-IN');
+}
+
+function runRiskAnalysis() {
+  const results = getRiskAnalysis();
+  const wrap = document.getElementById('risk-result-wrap');
+
+  if (results.length === 0) {
+    wrap.innerHTML = '<div class="empty">No policies with payments found. Add payments first.</div>';
+    return;
+  }
+
+  let rows = results.map(r => {
+    const ratioDisplay = r.ratio === null ? '—' : r.ratio.toFixed(2);
+    const barPct       = r.ratio === null ? 0 : Math.min(r.ratio * 50, 100); // cap at 100%
+    const fillColor    = r.risk === 'High Risk' ? 'var(--high)' :
+                         r.risk === 'Medium Risk' ? 'var(--med)' : 'var(--low)';
+    return `
+      <tr>
+        <td style="font-family:var(--mono); font-weight:600;">${r.policyId}</td>
+        <td>${r.policyType || '—'}</td>
+        <td style="font-family:var(--mono);">${rupee(r.totalClaim)}</td>
+        <td style="font-family:var(--mono);">${rupee(r.totalPremium)}</td>
+        <td>
+          <div class="ratio-bar-wrap">
+            <div class="ratio-bar">
+              <div class="ratio-bar-fill" style="width:${barPct}%; background:${fillColor};"></div>
+            </div>
+            <span class="ratio-val">${ratioDisplay}</span>
+          </div>
+        </td>
+        <td><span class="badge ${badgeClass(r.risk)}">${r.risk.toUpperCase()}</span></td>
+      </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table class="risk-table">
+      <thead>
+        <tr>
+          <th>Policy ID</th>
+          <th>Type</th>
+          <th>Total Claims</th>
+          <th>Total Premiums</th>
+          <th>Ratio</th>
+          <th>Risk Level</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function clearRisk() {
+  document.getElementById('risk-result-wrap').innerHTML =
+    '<div class="empty">Click "Run Analysis" to compute risk from current data.</div>';
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  const results = getRiskAnalysis();
+  document.getElementById('stat-policies').textContent = results.length;
+  document.getElementById('stat-high').textContent = results.filter(r => r.risk === 'High Risk').length;
+  document.getElementById('stat-med').textContent  = results.filter(r => r.risk === 'Medium Risk').length;
+  document.getElementById('stat-low').textContent  = results.filter(r => r.risk === 'Low Risk').length;
+
+  const wrap = document.getElementById('dashboard-table-wrap');
+  if (results.length === 0) {
+    wrap.innerHTML = '<div class="empty">No data yet. Add customers, policies, payments, and run Risk Analysis.</div>';
+    return;
+  }
+
+  const rows = results.slice(0,5).map(r => `
+    <tr>
+      <td style="font-family:var(--mono); font-weight:600;">${r.policyId}</td>
+      <td>${r.policyType || '—'}</td>
+      <td style="font-family:var(--mono);">${rupee(r.totalClaim)}</td>
+      <td style="font-family:var(--mono);">${rupee(r.totalPremium)}</td>
+      <td><span class="badge ${badgeClass(r.risk)}">${r.risk.toUpperCase()}</span></td>
+    </tr>`).join('');
+
+  wrap.innerHTML = `
+    <table class="risk-table">
+      <thead>
+        <tr><th>Policy ID</th><th>Type</th><th>Total Claims</th><th>Total Premiums</th><th>Risk</th></tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// ── LIST RENDERERS ──
+function renderCustomerList() {
+  const wrap = document.getElementById('customer-list-wrap');
+  if (db.customers.length === 0) { wrap.innerHTML = '<div class="empty">No customers added yet.</div>'; return; }
+  const rows = db.customers.map(c => `
+    <tr>
+      <td style="font-family:var(--mono);">${c.id}</td>
+      <td>${c.name}</td><td>${c.age}</td>
+      <td>${c.city}</td>
+      <td style="font-family:var(--mono);">${rupee(c.income)}</td>
+    </tr>`).join('');
+  wrap.innerHTML = `<table class="risk-table"><thead><tr>
+    <th>ID</th><th>Name</th><th>Age</th><th>City</th><th>Income</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderPolicyList() {
+  const wrap = document.getElementById('policy-list-wrap');
+  if (db.policies.length === 0) { wrap.innerHTML = '<div class="empty">No policies added yet.</div>'; return; }
+  const rows = db.policies.map(p => `
+    <tr>
+      <td style="font-family:var(--mono);">${p.id}</td>
+      <td>${p.type}</td>
+      <td style="font-family:var(--mono);">${rupee(p.premium)}</td>
+      <td>${p.start}</td><td>${p.end}</td>
+      <td style="font-family:var(--mono);">${p.custid}</td>
+    </tr>`).join('');
+  wrap.innerHTML = `<table class="risk-table"><thead><tr>
+    <th>ID</th><th>Type</th><th>Premium</th><th>Start</th><th>End</th><th>Cust ID</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderClaimList() {
+  const wrap = document.getElementById('claim-list-wrap');
+  if (db.claims.length === 0) { wrap.innerHTML = '<div class="empty">No claims added yet.</div>'; return; }
+  const rows = db.claims.map(c => `
+    <tr>
+      <td style="font-family:var(--mono);">${c.id}</td>
+      <td>${c.date}</td>
+      <td style="font-family:var(--mono);">${rupee(c.amount)}</td>
+      <td>${c.status}</td>
+      <td style="font-family:var(--mono);">${c.policyid}</td>
+    </tr>`).join('');
+  wrap.innerHTML = `<table class="risk-table"><thead><tr>
+    <th>ID</th><th>Date</th><th>Amount</th><th>Status</th><th>Policy ID</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderPaymentList() {
+  const wrap = document.getElementById('payment-list-wrap');
+  if (db.payments.length === 0) { wrap.innerHTML = '<div class="empty">No payments added yet.</div>'; return; }
+  const rows = db.payments.map(p => `
+    <tr>
+      <td style="font-family:var(--mono);">${p.id}</td>
+      <td>${p.date}</td>
+      <td style="font-family:var(--mono);">${rupee(p.amount)}</td>
+      <td style="font-family:var(--mono);">${p.policyid}</td>
+    </tr>`).join('');
+  wrap.innerHTML = `<table class="risk-table"><thead><tr>
+    <th>ID</th><th>Date</th><th>Amount</th><th>Policy ID</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+</script>
+</body>
+</html>
